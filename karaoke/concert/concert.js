@@ -5,7 +5,14 @@
 //   state: { title, headline, detail, colors:['#rrggbb'], effect, bpm, chant?, result?, cheer?, ended,
 //            vote?: { id, question, options }, pick?: { id, bit, fans:{uid:true}, title, body, ask?, finished } },
 //   fans/uid: { name, optIn, ts }, votes/voteId/uid: index, reactions/uid: { e, ts },
-//   messages/uid: { text, ts }, answers/uid: { pick, text, ts } }
+//   messages/uid: { text, ts }, answers/uid: { pick, text, ts },
+//   plays/gameId/uid: { a, ts }, taps/gameId/uid: { n, ts },
+//   souvenirs/uid: { name, show, honors?, score, rank, setlist? } }
+// state also carries game?: { id, kind, prompt, options?, open, correct?, right?, taps?, seconds? } and scores?: { uid: points }
+
+import { light, WARM, GOLD } from './light.js';
+import { connect as connectFirebase } from './room.js';
+import { drawTicket } from './ticket.js';
 
 const $ = id => document.getElementById(id);
 const REACTIONS = { heart: '❤️', fire: '🔥', clap: '👏', star: '⭐' };
@@ -13,6 +20,7 @@ const REACT_GAP_MS = 800, MESSAGE_GAP_MS = 5500;
 const SAVE_KEY = 'concert:me';
 
 let db, uid, code, state = {}, me = null, stopWatching = null;
+let myPlays = {}, tapGame = null, souvenir = null;
 let myVotes = {}, answered = null, lastReaction = 0, lastMessage = 0, lastPick = null, wakeLock = null;
 
 const load = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } };
@@ -20,28 +28,8 @@ const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ code,
 const room = path => db.ref(`shows/${code}/${path}`);
 const now = () => firebase.database.ServerValue.TIMESTAMP;
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Could not load ' + src));
-    document.head.appendChild(s);
-  });
-}
-
 async function connect() {
-  const config = window.KARAOKE_CONFIG?.firebase;
-  if (!config) throw new Error('This site has no Firebase settings yet.');
-  const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  await loadScript(base + 'firebase-app-compat.js');
-  await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-database-compat.js')]);
-  firebase.initializeApp(config);
-  // ?emulator on a local server talks to the Firebase emulators instead of the live project.
-  if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emulator')) {
-    firebase.auth().useEmulator('http://127.0.0.1:9099');
-    firebase.database().useEmulator('127.0.0.1', 9000);
-  }
-  uid = (await firebase.auth().signInAnonymously()).user.uid;
-  db = firebase.database();
+  ({ db, uid } = await connectFirebase());
 }
 
 // ---- joining
@@ -73,6 +61,7 @@ async function join(event) {
   const handler = ref.on('value', snapshot => { state = snapshot.val() || {}; render(); },
     () => { $('headline').textContent = 'Lost the show'; $('detail').textContent = 'Reload the page to join again.'; });
   stopWatching = () => ref.off('value', handler);
+  room('souvenirs/' + uid).on('value', snapshot => { souvenir = snapshot.val(); renderSouvenir(); }, () => {});
   // The host can remove a fan; stop acting like one if that happens.
   room('fans/' + uid).on('value', snapshot => { if (!snapshot.exists()) leave(); });
   keepAwake();
@@ -81,9 +70,12 @@ async function join(event) {
 function leave() {
   stopWatching?.();
   room('fans/' + uid).off();
+  room('souvenirs/' + uid).off();
   state = {};
+  souvenir = null;
+  stopTapping();
   document.body.classList.remove('stick');
-  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result']) $(id).hidden = true;
+  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result', 'game', 'souvenir']) $(id).hidden = true;
   $('join').hidden = false;
   $('joinButton').disabled = false;
   $('joinError').textContent = 'You left the show.';
@@ -108,7 +100,107 @@ function render() {
   $('result').textContent = state.result || '';
   renderVote();
   renderPick();
+  renderGame();
+  renderSouvenir();
 }
+
+// ---- crowd games
+
+let lastGame = null;
+
+function renderGame() {
+  const game = state.ended ? null : state.game;
+  $('game').hidden = !game;
+  if (!game) { stopTapping(); return; }
+  if (lastGame !== game.id) {
+    lastGame = game.id;
+    document.body.classList.remove('stick');
+    navigator.vibrate?.(150);
+    window.scrollTo({ top: 0 });
+  }
+  const score = state.scores?.[uid];
+  $('score').textContent = score ? `Your score: ${score}` : '';
+  $('prompt').textContent = game.prompt;
+  const battle = game.kind === 'tapBattle';
+  $('tapArea').hidden = !battle;
+  $('answers').hidden = battle;
+  if (battle) { renderBattle(game); return; }
+  stopTapping();
+  const mine = myPlays[game.id];
+  $('answers').replaceChildren(...Object.values(game.options || {}).map((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    const right = !game.open && game.correct === index;
+    button.className = right ? 'right' : mine === index ? (game.open ? 'on' : 'wrong') : '';
+    button.disabled = !game.open || mine !== undefined;
+    button.addEventListener('click', async () => {
+      myPlays[game.id] = index;
+      renderGame();
+      try { await room(`plays/${game.id}/${uid}`).set({ a: index, ts: now() }); } catch {
+        delete myPlays[game.id];
+        renderGame();
+        $('verdict').textContent = "That didn't send. Try again.";
+      }
+    });
+    return button;
+  }));
+  $('verdict').textContent = game.open ? (mine === undefined ? 'Fastest right answers score most.' : 'Locked in!')
+    : mine === undefined ? 'Too slow that time.' : mine === game.correct ? 'You got it! 🎉' : 'Not this time.';
+}
+
+function renderBattle(game) {
+  const team = game.right?.[uid] ? 1 : 0;
+  if (tapGame?.id !== game.id) {
+    stopTapping();
+    tapGame = { id: game.id, taps: 0, sent: 0, busy: false, started: Date.now(), timer: setInterval(sendTaps, 450) };
+  }
+  const taps = Object.values(game.taps || [0, 0]);
+  $('tapButton').disabled = !game.open;
+  $('tapButton').className = team ? 'right-team' : 'left-team';
+  $('tapButton').textContent = game.open ? `TAP! ${tapGame.taps}` : `${tapGame.taps} taps`;
+  const winner = taps[0] === taps[1] ? null : taps[1] > taps[0] ? 1 : 0;
+  $('verdict').textContent = game.open ? `You're on team ${team ? 'RIGHT' : 'LEFT'}.`
+    : winner === null ? "It's a draw!" : winner === team ? 'Your team won! 🎉' : 'The other side got it.';
+}
+
+/** Sends the running count, a few taps at a time: the database refuses impossible jumps. */
+async function sendTaps() {
+  const battle = tapGame;
+  if (!battle || battle.busy || battle.taps === battle.sent || !state.game?.open || state.game.id !== battle.id) return;
+  const next = Math.min(battle.taps, battle.sent + 10);
+  battle.busy = true;
+  try {
+    await room(`taps/${battle.id}/${uid}`).set({ n: next, ts: now() });
+    battle.sent = next;
+  } catch { /* the next tick tries again */ }
+  battle.busy = false;
+}
+
+function stopTapping() {
+  if (tapGame) clearInterval(tapGame.timer);
+  tapGame = null;
+}
+
+$('tapButton').addEventListener('pointerdown', event => {
+  event.preventDefault();
+  if (!tapGame || !state.game?.open || Date.now() - tapGame.started > (state.game.seconds || 15) * 1000) return;
+  tapGame.taps++;
+  $('tapButton').textContent = `TAP! ${tapGame.taps}`;
+});
+
+// ---- the souvenir
+
+function renderSouvenir() {
+  $('souvenir').hidden = !souvenir || $('join').hidden === false;
+}
+
+$('makeTicket').addEventListener('click', () => {
+  if (!souvenir) return;
+  const url = drawTicket(souvenir, code).toDataURL('image/png');
+  $('ticket').src = $('saveTicket').href = url;
+  $('ticket').hidden = $('saveTicket').hidden = false;
+});
 
 function renderVote() {
   const vote = state.ended ? null : state.vote;
@@ -201,48 +293,10 @@ $('stick').addEventListener('click', event => { event.stopPropagation(); documen
 
 // ---- the light stick
 
-const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const RED = [255, 31, 48], BLUE = [32, 87, 255], GOLD = [255, 194, 31], WARM = [255, 168, 90], PINK = [255, 79, 160], GREEN = [43, 227, 107];
-
-/** The phone's color and brightness for the show's effect at `t` seconds. Matches the room roughly, not frame for frame. */
-function light(t, calm) {
-  const colors = Object.values(state.colors || {}).map(rgb);
-  const palette = colors.length ? colors : [PINK];
-  let bpm = state.bpm || 120;
-  while (bpm > 150) bpm /= 2; // never more than a few pulses a second
-  const beats = t * bpm / 60;
-  const pulse = calm ? 0.35 : Math.exp(-(beats % 1) * 3.5);
-  const wave = period => calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2 * Math.PI / period);
-  const turn = every => palette[Math.floor(beats / every) % palette.length];
-  const glide = speed => { const p = t * speed; return blend(palette[Math.floor(p) % palette.length], palette[(Math.floor(p) + 1) % palette.length], p % 1); };
-  switch (state.effect) {
-    case 'blackout': case 'overload': return [palette[0], 0];
-    case 'police': {
-      const swing = calm ? 0.5 : Math.max(-1, Math.min(1, Math.sin(t * 2 * Math.PI * 0.9) * 2.5)) * 0.5 + 0.5;
-      return [blend(RED, BLUE, swing), 0.85];
-    }
-    case 'breathe': return [glide(1 / 12), 0.12 + 0.3 * wave(7)];
-    case 'vcr': return [palette[0], 0.06];
-    case 'chase': case 'everything': return [turn(4), 0.35 + 0.6 * pulse];
-    case 'sweep': return [glide(0.25), 0.45 + 0.4 * pulse];
-    case 'candle': return [WARM, calm ? 0.35 : 0.32 + 0.05 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 5.1)];
-    case 'chant': return [palette[0], 0.35 + 0.45 * pulse];
-    case 'chantFill': return [turn(2), 0.1 + 0.8 * (state.cheer || 0) / 100];
-    case 'rainbow': case 'dance': return [glide(0.6), 0.55 + 0.35 * pulse];
-    case 'gold': case 'roulette': return [GOLD, 0.6 + 0.25 * wave(1.7)];
-    case 'hops': return [turn(1), 0.3 + 0.5 * pulse];
-    case 'wedding': return [PINK, 0.55 + 0.35 * wave(2)];
-    case 'ringing': return [GREEN, t % 2.4 < 1.2 ? 0.25 + 0.5 * wave(0.6) : 0.1];
-    case 'freeze': return [RED, 0.95];
-    default: return [WARM, 0.4];
-  }
-}
-
 function frame(ms) {
   if (code && $('join').hidden) {
     const picked = state.pick?.fans?.[uid] && state.pick.bit === 'crown';
-    let [color, level] = state.ended ? [WARM, 0.15] : picked ? [GOLD, 0.8] : light(ms / 1000, $('calm').checked);
+    let [color, level] = state.ended ? [WARM, 0.15] : picked ? [GOLD, 0.8] : light(state, ms / 1000, $('calm').checked);
     // Behind the controls the glow stays dim enough to read over.
     if (!document.body.classList.contains('stick')) level *= 0.5;
     $('glow').style.background = `rgb(${color.map(v => Math.round(v * level)).join(',')})`;

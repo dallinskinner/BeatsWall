@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concert Side Screen</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+html,body{height:100%;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;padding:6vmin;text-align:center;text-shadow:0 4px 24px #000}
+#act{font-size:7vmin;font-weight:900;text-transform:uppercase}
+#big{font-size:13vmin;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+#small{font-size:5vmin;font-weight:700;overflow-wrap:anywhere}
+.meter{width:80vmin;max-width:100%;height:6vmin;border-radius:99px;background:#2fd8ff;overflow:hidden;display:flex;justify-content:flex-end}
+.meter i{display:block;height:100%;width:50%;background:#ff2e97;transition:width .5s}
+form{background:var(--card);padding:24px;border-radius:18px;display:grid;gap:12px;text-shadow:none;width:min(420px,100%)}
+.code{letter-spacing:.4em;text-transform:uppercase;font-weight:800;font-size:1.6rem;text-align:center}
+#full{position:fixed;right:12px;bottom:12px;z-index:2;opacity:.5}
+</style>
+</head>
+<body>
+<canvas id="glow" aria-hidden="true"></canvas>
+<main>
+  <form id="setup">
+    <p class="eyebrow">BeatsWall Concert · side screen</p>
+    <input id="room" type="text" class="code" maxlength="4" autocomplete="off" aria-label="Room code" required>
+    <button class="btn" name="side" value="left">Left tower</button>
+    <button class="btn" name="side" value="right">Right tower</button>
+    <label class="hint"><input id="calm" type="checkbox"> Reduced flashing</label>
+    <p id="error" role="alert"></p>
+  </form>
+  <p id="act"></p>
+  <p id="big" aria-live="polite"></p>
+  <p id="small"></p>
+  <div class="meter" id="meter" hidden><i></i></div>
+</main>
+<button type="button" class="btn ghost" id="full" hidden>Full screen</button>
+<script src="../config.js"></script>
+<script type="module" src="screen.js"></script>
+</body>
+</html>

@@ -68,6 +68,60 @@
             }
           }
         },
+        "plays": {
+          "$game": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/game/id').val() === $game && root.child('shows/' + $show + '/state/game/open').val() === true",
+              ".validate": "newData.hasChildren(['a', 'ts'])",
+              "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && newData.val() % 1 === 0" },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "taps": {
+          "$game": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/game/id').val() === $game && root.child('shows/' + $show + '/state/game/kind').val() === 'tapBattle' && root.child('shows/' + $show + '/state/game/open').val() === true",
+              ".validate": "newData.hasChildren(['n', 'ts']) && newData.child('n').isNumber() && newData.child('n').val() % 1 === 0 && ((!data.exists() && newData.child('n').val() >= 0 && newData.child('n').val() <= 10) || (data.exists() && newData.child('n').val() >= data.child('n').val() && newData.child('n').val() <= data.child('n').val() + 10 && now - data.child('ts').val() > 250))",
+              "n": { ".validate": true },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "souvenirs": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
+          }
+        },
+        "remote": {
+          "requests": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/host').exists()",
+              ".validate": "newData.hasChildren(['code', 'ts'])",
+              "code": { ".validate": "newData.isString() && newData.val().length === 4" },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          },
+          "status": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid"
+            }
+          },
+          "view": {
+            ".read": "auth != null && root.child('shows/' + $show + '/remote/allowed').val() === auth.uid"
+          },
+          "command": {
+            ".write": "auth != null && root.child('shows/' + $show + '/remote/allowed').val() === auth.uid && newData.exists()",
+            ".validate": "newData.hasChildren(['cmd', 'ts'])",
+            "cmd": { ".validate": "newData.isString() && newData.val().matches(/^(start|go|back|blackout|step|bit|finish|clear|sound)$/)" },
+            "arg": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "ts": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
         "answers": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/state/pick/fans/' + $uid).val() === true",

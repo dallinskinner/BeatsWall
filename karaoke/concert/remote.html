@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concert Pocket Remote</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+main{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{letter-spacing:.4em;text-transform:uppercase;font-weight:800;font-size:1.6rem;text-align:center}
+#pin{font-size:4rem;font-weight:900;text-align:center;letter-spacing:.2em}
+h1{font-size:1.3rem;overflow-wrap:anywhere}
+#script{white-space:pre-wrap;font-size:1.15rem;margin-top:8px;max-height:30vh;overflow:auto}
+.row{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btn{padding:14px 8px}#go{font-size:1.6rem}.wide{width:100%;margin-top:10px}
+body.waiting .btn.cmd{opacity:.5;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <form id="join" class="card">
+    <p class="eyebrow">BeatsWall Concert · pocket remote</p>
+    <input id="room" type="text" class="code" maxlength="4" autocomplete="off" aria-label="Room code" required>
+    <button class="btn wide">Ask to connect</button>
+  </form>
+  <section id="ask" class="card" hidden>
+    <p>On the Mac, under <b>Lights &amp; Fans › Pocket remote</b> or on the Host screen, press <b>Allow</b> next to this number:</p>
+    <p id="pin"></p>
+  </section>
+  <p id="note" class="hint" role="alert"></p>
+  <div id="controls" hidden>
+    <section class="card">
+      <p class="eyebrow" id="name"></p>
+      <h1 id="part"></h1>
+      <p id="script"></p>
+      <p class="hint" id="next"></p>
+    </section>
+    <button type="button" class="btn big cmd wide" id="start" data-cmd="start">Start the show</button>
+    <div id="live">
+      <div class="row">
+        <button type="button" class="btn ghost cmd" data-cmd="back">Back</button>
+        <button type="button" class="btn cmd" data-cmd="go" id="go">GO</button>
+        <button type="button" class="btn ghost cmd" data-cmd="blackout" id="blackout">Blackout</button>
+      </div>
+      <button type="button" class="btn cmd wide" id="step" data-cmd="step"></button>
+      <section class="card" id="bitCard" style="margin-top:12px">
+        <p class="eyebrow" id="bitName"></p>
+        <div class="grid">
+          <button type="button" class="btn cmd" data-cmd="finish">Finish</button>
+          <button type="button" class="btn ghost cmd" data-cmd="clear">Clear from wall</button>
+        </div>
+      </section>
+      <details class="card" style="margin-top:12px"><summary>Fan bits</summary><div class="grid" id="bits"></div></details>
+      <details class="card" style="margin-top:12px"><summary>Sounds</summary><div class="grid" id="sounds"></div></details>
+    </div>
+  </div>
+</main>
+<script src="../config.js"></script>
+<script type="module" src="remote.js"></script>
+</body>
+</html>
