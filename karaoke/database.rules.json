@@ -1,5 +1,93 @@
 {
   "rules": {
+    "shows": {
+      "$show": {
+        ".read": "auth != null && root.child('shows/' + $show + '/host').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || data.child('host').val() === auth.uid)",
+        "host": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === auth.uid"
+        },
+        "state": {
+          ".read": "auth != null"
+        },
+        "fans": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/host').exists()",
+            ".validate": "newData.hasChildren(['name', 'optIn', 'ts'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+            },
+            "optIn": {
+              ".validate": "newData.isBoolean()"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "votes": {
+          "$vote": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/state/vote/id').val() === $vote",
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() % 1 === 0"
+            }
+          }
+        },
+        "reactions": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/host').exists()",
+            ".validate": "newData.hasChildren(['e', 'ts']) && (!data.exists() || now - data.child('ts').val() > 700)",
+            "e": {
+              ".validate": "newData.val() === 'heart' || newData.val() === 'fire' || newData.val() === 'clap' || newData.val() === 'star'"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "messages": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists()",
+            ".validate": "newData.hasChildren(['text', 'ts']) && (!data.exists() || now - data.child('ts').val() > 5000)",
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "answers": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/state/pick/fans/' + $uid).val() === true",
+            ".validate": "newData.hasChildren(['pick', 'text', 'ts'])",
+            "pick": {
+              ".validate": "newData.isString() && newData.val().length <= 16"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
     "rooms": {
       "$room": {
         ".read": "auth != null",
