@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BeatsWall Concert</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<style>
+body{min-height:100vh;min-height:100dvh;background:var(--bg)}
+#glow{position:fixed;inset:0;z-index:0;background:var(--bg)}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h1{font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.code{letter-spacing:.4em;text-transform:uppercase;font-weight:800;font-size:1.6rem;text-align:center}
+.field{margin-top:14px}.field label{display:block;margin-bottom:6px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}.check input{width:22px;height:22px;flex:none}
+.wide{width:100%;margin-top:16px}
+.err{color:var(--yellow);margin-top:10px}
+#chant{font-size:clamp(2.2rem,13vw,4rem);font-weight:900;text-align:center;overflow-wrap:anywhere;text-shadow:0 4px 24px #000}
+.options{display:grid;gap:8px;margin-top:12px}
+.options button{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);cursor:pointer;font-weight:700}
+.options button.on{background:linear-gradient(90deg,var(--magenta),#a24bff);border-color:transparent}
+#pick{text-align:center;border-width:2px;border-color:var(--yellow)}
+#pick.mine{background:rgba(20,14,4,.92)}
+#pick.mine.gold{background:linear-gradient(160deg,#6b4a00,#1c1400)}
+#pickTitle{font-size:1.8rem;font-weight:900;overflow-wrap:anywhere}
+.meter{height:18px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--magenta),var(--yellow));transition:width .3s}
+.reacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.reacts button{font-size:1.7rem;padding:12px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.reacts button:active{transform:scale(.92)}
+.send{display:flex;gap:8px;margin-top:10px}.send .btn{padding:10px 18px}
+body.stick main>*{display:none}
+body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));opacity:.55}
+#stickBar button{width:100%}
+</style>
+</head>
+<body>
+<div id="glow" aria-hidden="true"></div>
+<main>
+  <section id="join" class="card">
+    <p class="eyebrow">BeatsWall Concert</p>
+    <h1>Join the show</h1>
+    <form id="joinForm">
+      <div class="field"><label for="room">Room code (on the big screen)</label>
+        <input id="room" type="text" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" required></div>
+      <div class="field"><label for="name">Your name</label>
+        <input id="name" type="text" maxlength="24" autocomplete="nickname" required></div>
+      <label class="check"><input id="optIn" type="checkbox">
+        <span>Pick me for fan bits<br><span class="hint">Your name may go up on the wall and you might get called out, all in good fun.</span></span></label>
+      <button class="btn wide" id="joinButton">I'm in</button>
+      <p class="err" id="joinError" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="now" class="card" hidden>
+    <p class="eyebrow" id="showName"></p>
+    <h1 id="headline">You're in!</h1>
+    <p class="hint" id="detail">Watch the wall.</p>
+    <div id="cheer" hidden><div class="meter"><i></i></div></div>
+  </section>
+
+  <p id="chant" hidden aria-live="polite"></p>
+
+  <section id="pick" class="card" hidden aria-live="assertive">
+    <p class="eyebrow" id="pickWho"></p>
+    <p id="pickTitle"></p>
+    <p id="pickBody"></p>
+    <form id="answerForm" hidden>
+      <p class="field" id="ask"></p>
+      <div class="send"><input id="answer" type="text" maxlength="80" aria-label="Your answer"><button class="btn">Send</button></div>
+    </form>
+  </section>
+
+  <section id="vote" class="card" hidden>
+    <p class="eyebrow">Vote</p>
+    <h1 id="question"></h1>
+    <div class="options" id="options"></div>
+  </section>
+
+  <p id="result" class="card" hidden></p>
+
+  <div id="crowd" hidden>
+    <div class="reacts" id="reacts"></div>
+    <div class="card" style="margin-top:14px">
+      <label for="message">Send a message to the stage</label>
+      <form class="send" id="messageForm"><input id="message" type="text" maxlength="120"><button class="btn">Send</button></form>
+      <p class="hint" id="messageNote">The host picks which ones go on the wall.</p>
+    </div>
+    <label class="check card"><input id="calm" type="checkbox"><span>Reduced flashing</span></label>
+    <label class="check card"><input id="optInLive" type="checkbox"><span>Pick me for fan bits</span></label>
+  </div>
+
+  <div id="stickBar" hidden><button class="btn ghost" id="stick">Light stick mode</button></div>
+</main>
+<script src="../config.js"></script>
+<script type="module" src="concert.js"></script>
+</body>
+</html>
