@@ -20,6 +20,14 @@ h1{font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
 .options{display:grid;gap:8px;margin-top:12px}
 .options button{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);cursor:pointer;font-weight:700}
 .options button.on{background:linear-gradient(90deg,var(--magenta),#a24bff);border-color:transparent}
+.options button.right{background:#1f9d55;border-color:transparent}
+.options button.wrong{background:#7a1f2b;border-color:transparent}
+.options button:disabled{cursor:default}
+#tapButton{width:100%;height:42vh;margin-top:12px;border:0;border-radius:24px;font-size:2.4rem;font-weight:900;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tapButton.left-team{background:#1597c4}#tapButton.right-team{background:#d81f73}
+#tapButton:active{transform:scale(.97)}#tapButton:disabled{opacity:.55}
+#ticket{width:100%;border-radius:12px;margin-top:14px}
+a.btn.wide{display:block;text-align:center;text-decoration:none}
 #pick{text-align:center;border-width:2px;border-color:var(--yellow)}
 #pick.mine{background:rgba(20,14,4,.92)}
 #pick.mine.gold{background:linear-gradient(160deg,#6b4a00,#1c1400)}
@@ -70,6 +78,23 @@ body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bott
       <p class="field" id="ask"></p>
       <div class="send"><input id="answer" type="text" maxlength="80" aria-label="Your answer"><button class="btn">Send</button></div>
     </form>
+  </section>
+
+  <section id="game" class="card" hidden>
+    <p class="eyebrow">Game · <span id="score"></span></p>
+    <h1 id="prompt"></h1>
+    <div class="options" id="answers"></div>
+    <div id="tapArea" hidden><button type="button" id="tapButton">TAP!</button></div>
+    <p class="hint" id="verdict" aria-live="polite"></p>
+  </section>
+
+  <section id="souvenir" class="card" hidden>
+    <p class="eyebrow">Your souvenir</p>
+    <p>A ticket with your name, awards and tonight's setlist.</p>
+    <button type="button" class="btn wide" id="makeTicket">Show my ticket</button>
+    <img id="ticket" alt="Your souvenir ticket" hidden>
+    <a class="btn wide" id="saveTicket" download="beatswall-ticket.png" hidden>Save the picture</a>
+    <p class="hint">If saving doesn't work, press and hold the picture.</p>
   </section>
 
   <section id="vote" class="card" hidden>
