@@ -88,6 +88,17 @@ body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bott
     <p class="hint" id="verdict" aria-live="polite"></p>
   </section>
 
+  <section id="opener" class="card" hidden>
+    <p class="eyebrow" id="openerTitle">Open the show</p>
+    <form id="openerForm">
+      <label for="openerAct" id="openerAsk">Want to be an opener? Say what you'll do.</label>
+      <div class="send"><input id="openerAct" type="text" maxlength="60" placeholder="Air guitar, a joke, a dance…" required><button class="btn">Sign up</button></div>
+    </form>
+    <p id="openerPlace" aria-live="polite" hidden></p>
+    <button type="button" class="btn ghost wide" id="openerLeave" hidden>Leave the line</button>
+    <p class="hint" id="openerNote">The host decides who goes on.</p>
+  </section>
+
   <section id="souvenir" class="card" hidden>
     <p class="eyebrow">Your souvenir</p>
     <p>A ticket with your name, awards and tonight's setlist.</p>
