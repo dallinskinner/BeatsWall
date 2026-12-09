@@ -6,9 +6,9 @@
 //            vote?: { id, question, options }, pick?: { id, bit, fans:{uid:true}, title, body, ask?, finished } },
 //   fans/uid: { name, optIn, ts }, votes/voteId/uid: index, reactions/uid: { e, ts },
 //   messages/uid: { text, ts }, answers/uid: { pick, text, ts },
-//   plays/gameId/uid: { a, ts }, taps/gameId/uid: { n, ts },
+//   plays/gameId/uid: { a, ts }, taps/gameId/uid: { n, ts }, openers/uid: { act, ts },
 //   souvenirs/uid: { name, show, honors?, score, rank, setlist? } }
-// state also carries game?: { id, kind, prompt, options?, open, correct?, right?, taps?, seconds? } and scores?: { uid: points }
+// state also carries game?: { id, kind, prompt, options?, open, correct?, right?, taps?, teams?, seconds? }, openers?: { open, queue?: { uid: place }, on?, fanStage? } and scores?: { uid: points }
 
 import { light, WARM, GOLD } from './light.js';
 import { connect as connectFirebase } from './room.js';
@@ -75,7 +75,7 @@ function leave() {
   souvenir = null;
   stopTapping();
   document.body.classList.remove('stick');
-  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result', 'game', 'souvenir']) $(id).hidden = true;
+  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result', 'game', 'souvenir', 'opener']) $(id).hidden = true;
   $('join').hidden = false;
   $('joinButton').disabled = false;
   $('joinError').textContent = 'You left the show.';
@@ -102,7 +102,46 @@ function render() {
   renderPick();
   renderGame();
   renderSouvenir();
+  renderOpener();
 }
+
+// ---- opening the show
+
+let wasOn = false;
+
+function renderOpener() {
+  const openers = state.ended ? null : state.openers;
+  const place = openers?.queue?.[uid], on = openers?.on === uid;
+  $('opener').hidden = !openers || !(openers.open || place || on);
+  if (on && !wasOn) {
+    document.body.classList.remove('stick');
+    navigator.vibrate?.([300, 150, 300]);
+    window.scrollTo({ top: 0 });
+  }
+  wasOn = on;
+  if ($('opener').hidden) return;
+  $('openerTitle').textContent = openers.fanStage ? '🎄 Fan stage' : 'Open the show';
+  $('openerAsk').textContent = openers.fanStage ? "Want to play the fan stage? Say what you'll do." : "Want to be an opener? Say what you'll do.";
+  $('openerForm').hidden = !!place || on;
+  $('openerPlace').hidden = !place && !on;
+  $('openerPlace').textContent = on ? "You're on! Head to the stage. 🎤" : place === 1 ? "You're next in line!" : `You're number ${place} in line.`;
+  $('openerLeave').hidden = !place || on;
+}
+
+$('openerForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const act = $('openerAct').value.trim();
+  if (!act) return;
+  try {
+    await room('openers/' + uid).set({ act, ts: now() });
+    $('openerAct').value = '';
+    $('openerNote').textContent = "Sent! Watch this spot for your place in line.";
+  } catch { $('openerNote').textContent = "That didn't send. Try again in a moment."; }
+});
+
+$('openerLeave').addEventListener('click', () => {
+  room('openers/' + uid).remove().catch(() => { $('openerNote').textContent = "That didn't work. Try again."; });
+});
 
 // ---- crowd games
 
@@ -160,7 +199,8 @@ function renderBattle(game) {
   $('tapButton').className = team ? 'right-team' : 'left-team';
   $('tapButton').textContent = game.open ? `TAP! ${tapGame.taps}` : `${tapGame.taps} taps`;
   const winner = taps[0] === taps[1] ? null : taps[1] > taps[0] ? 1 : 0;
-  $('verdict').textContent = game.open ? `You're on team ${team ? 'RIGHT' : 'LEFT'}.`
+  const names = Object.values(game.teams || {});
+  $('verdict').textContent = game.open ? `You're on ${names[team] || `team ${team ? 'RIGHT' : 'LEFT'}`}.`
     : winner === null ? "It's a draw!" : winner === team ? 'Your team won! 🎉' : 'The other side got it.';
 }
 

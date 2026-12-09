@@ -90,6 +90,22 @@
             }
           }
         },
+        "openers": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/openers/open').val() === true))",
+            ".validate": "newData.hasChildren(['act', 'ts']) && (!data.exists() || now - data.child('ts').val() > 3000)",
+            "act": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "souvenirs": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid"
