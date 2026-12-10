@@ -75,7 +75,7 @@ function leave() {
   souvenir = null;
   stopTapping();
   document.body.classList.remove('stick');
-  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result', 'game', 'souvenir', 'opener']) $(id).hidden = true;
+  for (const id of ['now', 'crowd', 'stickBar', 'chant', 'pick', 'vote', 'result', 'game', 'souvenir', 'opener', 'toss', 'sign', 'rate']) $(id).hidden = true;
   $('join').hidden = false;
   $('joinButton').disabled = false;
   $('joinError').textContent = 'You left the show.';
@@ -103,7 +103,75 @@ function render() {
   renderGame();
   renderSouvenir();
   renderOpener();
+  renderFun();
 }
+
+// ---- signs, throwing and ratings
+
+const THINGS = { rose: '🌹', plush: '🧸', sock: '🧦', star: '⭐️' };
+const TOSS_GAP_MS = 1700, SIGN_GAP_MS = 5200;
+let lastToss = 0, lastSign = 0, myStars = 0;
+
+function renderFun() {
+  const fun = state.ended ? null : state.fun;
+  $('toss').hidden = !fun?.toss;
+  $('sign').hidden = !fun?.signs;
+  $('rate').hidden = !fun?.rate;
+}
+
+for (const [key, emoji] of Object.entries(THINGS)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = emoji;
+  button.setAttribute('aria-label', 'Throw a ' + (key === 'plush' ? 'plushie' : key));
+  button.addEventListener('click', () => {
+    if (Date.now() - lastToss < TOSS_GAP_MS) return;
+    lastToss = Date.now();
+    navigator.vibrate?.(30);
+    room('tosses/' + uid).set({ t: key, ts: now() }).catch(() => {});
+  });
+  $('things').append(button);
+}
+
+$('signForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const text = $('signText').value.trim();
+  if (!text) return;
+  if (Date.now() - lastSign < SIGN_GAP_MS) { $('signNote').textContent = 'Give it a few seconds between signs.'; return; }
+  try {
+    await room('signs/' + uid).set({ text, ts: now() });
+    lastSign = Date.now();
+    $('signText').value = '';
+    $('signNote').textContent = 'Sign sent! Watch the crowd.';
+  } catch { $('signNote').textContent = "That didn't send. Try again in a moment."; }
+});
+
+function paintStars() {
+  [...$('stars').children].forEach((button, index) => {
+    button.className = index < myStars ? 'on' : '';
+    button.setAttribute('aria-checked', String(index === myStars - 1));
+  });
+}
+
+for (let stars = 1; stars <= 5; stars++) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = '⭐️';
+  button.setAttribute('role', 'radio');
+  button.setAttribute('aria-label', stars === 1 ? '1 star' : stars + ' stars');
+  button.addEventListener('click', () => { myStars = stars; paintStars(); });
+  $('stars').append(button);
+}
+paintStars();
+
+$('rateForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!myStars) { $('rateNote').textContent = 'Tap a star first.'; return; }
+  try {
+    await room('ratings/' + uid).set({ stars: myStars, text: $('review').value.trim(), ts: now() });
+    $('rateNote').textContent = 'Printed! You can change it until the show ends.';
+  } catch { $('rateNote').textContent = "That didn't send. Try again."; }
+});
 
 // ---- opening the show
 
