@@ -106,6 +106,34 @@
             }
           }
         },
+        "signs": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/fun/signs').val() === true",
+            ".validate": "newData.hasChildren(['text', 'ts']) && (!data.exists() || now - data.child('ts').val() > 5000)",
+              "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30" },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+          }
+        },
+        "tosses": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/fun/toss').val() === true",
+            ".validate": "newData.hasChildren(['t', 'ts']) && (!data.exists() || now - data.child('ts').val() > 1500)",
+              "t": { ".validate": "newData.val() === 'rose' || newData.val() === 'plush' || newData.val() === 'sock' || newData.val() === 'star'" },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+          }
+        },
+        "ratings": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('shows/' + $show + '/fans/' + $uid).exists() && root.child('shows/' + $show + '/state/fun/rate').val() === true",
+            ".validate": "newData.hasChildren(['stars', 'ts'])",
+              "stars": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0" },
+              "text": { ".validate": "newData.isString() && newData.val().length <= 60" },
+              "ts": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+          }
+        },
         "souvenirs": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid"
@@ -132,7 +160,7 @@
           "command": {
             ".write": "auth != null && root.child('shows/' + $show + '/remote/allowed').val() === auth.uid && newData.exists()",
             ".validate": "newData.hasChildren(['cmd', 'ts'])",
-            "cmd": { ".validate": "newData.isString() && newData.val().matches(/^(start|go|back|blackout|step|bit|finish|clear|sound)$/)" },
+            "cmd": { ".validate": "newData.isString() && newData.val().matches(/^(start|go|back|blackout|step|bit|finish|clear|sound|fireworks|photo|chant|dance|countdown|announce)$/)" },
             "arg": { ".validate": "newData.isString() && newData.val().length <= 20" },
             "ts": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }

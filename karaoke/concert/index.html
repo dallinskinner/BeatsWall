@@ -37,6 +37,8 @@ a.btn.wide{display:block;text-align:center;text-decoration:none}
 .reacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .reacts button{font-size:1.7rem;padding:12px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .reacts button:active{transform:scale(.92)}
+.reacts.stars{grid-template-columns:repeat(5,1fr)}
+.stars button{opacity:.35}.stars button.on{opacity:1}
 .send{display:flex;gap:8px;margin-top:10px}.send .btn{padding:10px 18px}
 body.stick main>*{display:none}
 body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));opacity:.55}
@@ -86,6 +88,26 @@ body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bott
     <div class="options" id="answers"></div>
     <div id="tapArea" hidden><button type="button" id="tapButton">TAP!</button></div>
     <p class="hint" id="verdict" aria-live="polite"></p>
+  </section>
+
+  <section id="toss" class="card" hidden>
+    <p class="eyebrow">Throw something on stage</p>
+    <div class="reacts" id="things"></div>
+  </section>
+
+  <section id="sign" class="card" hidden>
+    <label for="signText">Hold up a sign</label>
+    <form class="send" id="signForm"><input id="signText" type="text" maxlength="30" placeholder="I LOVE WOOFIE" required><button class="btn">Hold it up</button></form>
+    <p class="hint" id="signNote">It goes up in the crowd on the wall. The host may check it first.</p>
+  </section>
+
+  <section id="rate" class="card" hidden>
+    <p class="eyebrow">Rate the show</p>
+    <form id="rateForm">
+      <div class="reacts stars" id="stars" role="radiogroup" aria-label="Stars"></div>
+      <div class="send"><input id="review" type="text" maxlength="60" placeholder="Your review, like a newspaper" aria-label="Your review"><button class="btn">Send</button></div>
+    </form>
+    <p class="hint" id="rateNote">Your name goes with it.</p>
   </section>
 
   <section id="opener" class="card" hidden>
