@@ -14,7 +14,7 @@ export function drawTicket(souvenir, code) {
   const accent = /^#[0-9a-f]{6}$/i.test(souvenir.color || '') ? souvenir.color : '#ffd23f';
   const width = 900, inner = width - 140;
   const height = 520 + honors.length * 48 + setlist.length * 40 + (souvenir.score ? 70 : 0)
-    + (souvenir.stadium ? 100 : 0) + (stops.length ? 80 + stops.length * 36 : 0);
+    + (souvenir.stadium ? 100 : 0) + (souvenir.seat ? 52 : 0) + (stops.length ? 80 + stops.length * 36 : 0);
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
@@ -38,6 +38,7 @@ export function drawTicket(souvenir, code) {
   }
   line(`${new Date().toLocaleDateString()} · room ${code}`, 24, '#b9b2d6', 500, 90);
   line(souvenir.name, 66, '#ff2e97', 900, 80);
+  if (souvenir.seat) line(souvenir.seat, 28, '#b9b2d6', 700, 52);
   if (souvenir.score) line(`${souvenir.score} points${souvenir.rank ? ` · #${souvenir.rank} in the room` : ''}`, 30, '#2fd8ff', 800, 70);
   for (const honor of honors) line(honor, 30, '#ffd23f', 700, 48);
   if (setlist.length) {

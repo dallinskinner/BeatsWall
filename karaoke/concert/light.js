@@ -6,9 +6,15 @@ export const WARM = [255, 168, 90], GOLD = [255, 194, 31];
 const RED = [255, 31, 48], BLUE = [32, 87, 255], PINK = [255, 79, 160], GREEN = [43, 227, 107];
 
 /** The phone's color and brightness for the show's effect at `t` seconds. Matches the room roughly, not frame for frame. */
-export function light(state, t, calm) {
+export function light(state, t, calm, side = 1) {
   const colors = Object.values(state.colors || {}).map(rgb);
   const palette = colors.length ? colors : [PINK];
+  // The wave: one slow swell every second and a half, arriving later the further right you sit.
+  const age = (Date.now() - state.wave) / 1000;
+  if (age >= 0 && age < 12 && state.effect !== 'blackout') {
+    const swell = Math.max(Math.sin((age / 1.5 - side / 4) * 2 * Math.PI), 0) ** 2;
+    return [palette[Math.floor(age / 1.5) % palette.length], (calm ? 0.3 : 0.08) + (calm ? 0.4 : 0.92) * swell];
+  }
   let bpm = state.bpm || 120;
   while (bpm > 150) bpm /= 2; // never more than a few pulses a second
   const beats = t * bpm / 60;

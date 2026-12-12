@@ -22,6 +22,9 @@
             "optIn": {
               ".validate": "newData.isBoolean()"
             },
+            "side": {
+              ".validate": "newData.val() === 'left' || newData.val() === 'middle' || newData.val() === 'right'"
+            },
             "ts": {
               ".validate": "newData.val() === now"
             },
