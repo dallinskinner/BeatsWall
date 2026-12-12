@@ -18,6 +18,7 @@ const $ = id => document.getElementById(id);
 const REACTIONS = { heart: '❤️', fire: '🔥', clap: '👏', star: '⭐' };
 const REACT_GAP_MS = 800, MESSAGE_GAP_MS = 5500;
 const SAVE_KEY = 'concert:me';
+const SIDES = ['Left', 'Middle', 'Right'], ROWS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 let db, uid, code, state = {}, me = null, stopWatching = null;
 let myPlays = {}, tapGame = null, souvenir = null;
@@ -45,7 +46,7 @@ async function join(event) {
     if (!db) await connect();
     if (!(await db.ref(`shows/${wanted}/host`).get()).exists()) throw new Error("I can't find that show. Check the code on the big screen.");
     code = wanted;
-    me = { name, optIn: $('optIn').checked };
+    me = { name, optIn: $('optIn').checked, side: $('side').value };
     await room('fans/' + uid).set({ ...me, ts: now() });
   } catch (error) {
     $('joinError').textContent = /permission/i.test(error.message) ? "Couldn't join. Ask the host to check the room." : error.message;
@@ -90,6 +91,9 @@ document.addEventListener('visibilitychange', () => { if (code && document.visib
 
 function render() {
   $('showName').textContent = state.title || 'BeatsWall Concert';
+  const seat = !state.ended && state.seats?.[uid];
+  $('seat').hidden = !seat;
+  if (seat) $('seat').textContent = `🎟 ${SIDES[seat.side]} · Row ${ROWS[Math.min(seat.row, ROWS.length - 1)]} · Seat ${seat.number}`;
   $('headline').textContent = state.ended ? 'Goodnight!' : state.headline || "You're in!";
   $('detail').textContent = state.ended ? 'Thanks for being here.' : state.detail || '';
   $('chant').hidden = !state.chant || state.ended;
@@ -404,7 +408,7 @@ $('stick').addEventListener('click', event => { event.stopPropagation(); documen
 function frame(ms) {
   if (code && $('join').hidden) {
     const picked = state.pick?.fans?.[uid] && state.pick.bit === 'crown';
-    let [color, level] = state.ended ? [WARM, 0.15] : picked ? [GOLD, 0.8] : light(state, ms / 1000, $('calm').checked);
+    let [color, level] = state.ended ? [WARM, 0.15] : picked ? [GOLD, 0.8] : light(state, ms / 1000, $('calm').checked, state.seats?.[uid]?.side ?? ['left', 'middle', 'right'].indexOf(me?.side || 'middle'));
     // Behind the controls the glow stays dim enough to read over.
     if (!document.body.classList.contains('stick')) level *= 0.5;
     $('glow').style.background = `rgb(${color.map(v => Math.round(v * level)).join(',')})`;
@@ -422,6 +426,7 @@ const asked = new URLSearchParams(location.search).get('room');
 $('room').value = (asked || saved.code || '').toUpperCase().slice(0, 4);
 $('name').value = saved.name || '';
 $('optIn').checked = !!saved.optIn;
+$('side').value = saved.side || 'middle';
 $('calm').checked = saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('room').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); });
 $('joinForm').addEventListener('submit', join);

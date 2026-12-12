@@ -34,6 +34,7 @@ a.btn.wide{display:block;text-align:center;text-decoration:none}
 #pickTitle{font-size:1.8rem;font-weight:900;overflow-wrap:anywhere}
 .meter{height:18px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:10px}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--magenta),var(--yellow));transition:width .3s}
+select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .reacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .reacts button{font-size:1.7rem;padding:12px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .reacts button:active{transform:scale(.92)}
@@ -56,6 +57,8 @@ body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bott
         <input id="room" type="text" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" required></div>
       <div class="field"><label for="name">Your name</label>
         <input id="name" type="text" maxlength="24" autocomplete="nickname" required></div>
+      <div class="field"><label for="side">Where are you sitting?</label>
+        <select id="side"><option value="left">Left of the room</option><option value="middle" selected>The middle</option><option value="right">Right of the room</option></select></div>
       <label class="check"><input id="optIn" type="checkbox">
         <span>Pick me for fan bits<br><span class="hint">Your name may go up on the wall and you might get called out, all in good fun.</span></span></label>
       <button class="btn wide" id="joinButton">I'm in</button>
@@ -64,6 +67,7 @@ body.stick main>#stickBar{display:block;position:fixed;left:16px;right:16px;bott
   </section>
 
   <section id="now" class="card" hidden>
+    <p class="eyebrow" id="seat" hidden></p>
     <p class="eyebrow" id="showName"></p>
     <h1 id="headline">You're in!</h1>
     <p class="hint" id="detail">Watch the wall.</p>
